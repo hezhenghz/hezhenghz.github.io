@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贪吃蛇游戏</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>贪吃蛇游戏</h1>
+        <div class="game-info">
+            <div class="score">得分: <span id="score">0</span></div>
+            <div class="level">等级: <span id="level-value">1</span></div>
+            <button id="rankingBtn" class="control-btn">排行榜</button>
+        </div>
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        <div class="instructions">
+            <p>使用方向键或WASD控制移动，空格键暂停或开始游戏</p>
+        </div>
+    </div>
+    
+    <!-- 排行榜弹窗 -->
+    <div id="rankingModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>排行榜</h2>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <table id="rankingTable">
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>玩家</th>
+                            <th>得分</th>
+                            <th>时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingBody">
+                        <!-- 排行榜数据将通过JavaScript动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 玩家名称输入弹窗 -->
+    <div id="nameInputModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>恭喜你进入排行榜！</h2>
+            </div>
+            <div class="modal-body">
+                <p>请输入你的名字（最多6个中文字或12个英文字符）：</p>
+                <input type="text" id="playerName" maxlength="12">
+                <button id="submitNameBtn">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
