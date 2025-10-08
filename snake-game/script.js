@@ -30,7 +30,6 @@ window.addEventListener('load', function() {
     const MIN_GRID_SIZE = 10; // 最小格子尺寸
     const INITIAL_GRID_SIZE = 20; // 初始格子尺寸
     let snake = [];
-    let food = {};
     let direction = 'right';
     let nextDirection = 'right';
     let score = 0;
@@ -47,6 +46,25 @@ window.addEventListener('load', function() {
     let initialSnakeSpeed = snakeSpeed;
     let initialGridWidth = GRID_WIDTH;
     let initialGridHeight = GRID_HEIGHT;
+    
+    // 升级卡片相关变量
+    const upgradeModal = document.getElementById('upgradeModal');
+    const upgradeCards = document.querySelectorAll('.upgrade-card');
+    const upgradeOptions = [
+        { id: 'score', name: '分数增加', description: '每次吃食物获得额外分数', value: 5 },
+        { id: 'speed', name: '移动减速', description: '蛇的移动速度减慢', value: 5 },
+        { id: 'food', name: '食物增加', description: '地图上同时存在的食物数量增加', value: 1 },
+        { id: 'life', name: '生命增加', description: '获得额外生命，遇到危险时恢复' }
+    ];
+    let currentUpgrades = [];
+    let extraScorePerFood = 0; // 吃食物额外获得的分数
+    let speedReduction = 0; // 速度减慢的数值
+    let extraFoodCount = 0; // 额外的食物数量
+    let extraLives = 0; // 额外的生命数量
+    let activeFoods = []; // 当前地图上的所有食物位置
+    
+    // 立即初始化蛇和食物，以便在游戏开始前就能看到它们
+    initSnakeAndFood();
     
     // 更新等级显示
     levelValueElement.textContent = level;
@@ -88,6 +106,89 @@ window.addEventListener('load', function() {
         }
     }
     
+    // 随机选择3个不重复的升级卡片
+    function getRandomUpgrades() {
+        const shuffled = [...upgradeOptions].sort(() => 0.5 - Math.random());
+        return shuffled.slice(0, 3);
+    }
+    
+    // 显示升级卡片弹窗
+    function showUpgradeModal() {
+        // 暂停游戏
+        clearInterval(gameInterval);
+        isPaused = true;
+        
+        // 获取随机升级卡片
+        currentUpgrades = getRandomUpgrades();
+        
+        // 更新卡片内容
+        upgradeCards.forEach((card, index) => {
+            if (currentUpgrades[index]) {
+                const upgrade = currentUpgrades[index];
+                card.dataset.upgrade = upgrade.id;
+                card.innerHTML = `
+                    <h3>${upgrade.name}</h3>
+                    <p>${upgrade.description}</p>
+                `;
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // 显示弹窗
+        upgradeModal.style.display = 'block';
+    }
+    
+    // 处理升级卡片选择
+    function handleUpgradeSelection(upgradeId) {
+        const selectedUpgrade = currentUpgrades.find(upgrade => upgrade.id === upgradeId);
+        
+        if (!selectedUpgrade) return;
+        
+        // 应用升级效果
+        switch (selectedUpgrade.id) {
+            case 'score':
+                extraScorePerFood += selectedUpgrade.value;
+                break;
+            case 'speed':
+                speedReduction += selectedUpgrade.value;
+                gameSpeed = calculateGameSpeed();
+                break;
+            case 'food':
+                extraFoodCount += selectedUpgrade.value;
+                generateFoods();
+                break;
+            case 'life':
+                extraLives += 1;
+                break;
+        }
+        
+        // 隐藏弹窗
+        upgradeModal.style.display = 'none';
+        
+        // 继续游戏
+        isPaused = false;
+        gameInterval = setInterval(gameLoop, gameSpeed);
+    }
+    
+    // 生成多个食物
+    function generateFoods() {
+        // 计算需要的食物总数
+        const totalFoods = 1 + extraFoodCount;
+        
+        // 只补充不足数量的食物，保留已有食物
+        const foodsToAdd = totalFoods - activeFoods.length;
+        for (let i = 0; i < foodsToAdd; i++) {
+            generateFood();
+        }
+        
+        // 确保至少有一个食物
+        if (activeFoods.length === 0) {
+            generateFood();
+        }
+    }
+    
     // 初始化蛇和食物
     function initSnakeAndFood() {
         // 重置地图大小（格子数）
@@ -121,8 +222,15 @@ window.addEventListener('load', function() {
         direction = 'right';
         nextDirection = 'right';
         
-        // 生成第一个食物
-        generateFood();
+        // 重置升级相关变量
+        extraScorePerFood = 0;
+        speedReduction = 0;
+        extraFoodCount = 0;
+        extraLives = 0;
+        activeFoods = [];
+        
+        // 生成初始食物
+        generateFoods();
         
         // 绘制初始游戏画面
         drawGame();
@@ -131,7 +239,9 @@ window.addEventListener('load', function() {
     // 将snakeSpeed转换为游戏循环间隔（毫秒）
     function calculateGameSpeed() {
         // 使用1/snakeSpeed来实现等比关系，基础值设为1500确保合理的速度范围
-        return Math.max(20, Math.floor(1500 / snakeSpeed));
+        // 考虑速度减慢升级的效果
+        const baseSpeed = Math.max(20, Math.floor(1500 / snakeSpeed));
+        return baseSpeed + speedReduction;
     }
     
     // 初始化游戏
@@ -173,17 +283,40 @@ window.addEventListener('load', function() {
     
     // 生成食物
     function generateFood() {
-        // 确保食物不会出现在蛇身上，也不会刷新在地图的边缘
+        // 确保食物不会出现在蛇身上、其他食物上，也不会刷新在地图的边缘
         let newFood;
+        let isValidPosition = false;
+        
         do {
             // 生成食物时距离地图边缘至少1个格子
             newFood = {
                 x: 1 + Math.floor(Math.random() * (GRID_WIDTH - 2)),
                 y: 1 + Math.floor(Math.random() * (GRID_HEIGHT - 2))
             };
-        } while (snake.some(segment => segment.x === newFood.x && segment.y === newFood.y));
+            
+            // 检查食物是否与蛇身重叠
+            const notOnSnake = !snake.some(segment => segment.x === newFood.x && segment.y === newFood.y);
+            
+            // 检查食物是否与其他食物重叠
+            const notOnOtherFood = !activeFoods.some(food => food.x === newFood.x && food.y === newFood.y);
+            
+            // 检查新食物是否与已有食物保持一定距离且不在同一行/列
+            const distanceCheck = !activeFoods.some(food => {
+                // 计算曼哈顿距离，确保至少有2个格子的距离
+                const distance = Math.abs(food.x - newFood.x) + Math.abs(food.y - newFood.y);
+                // 检查是否在同一行或同一列
+                const sameRowOrColumn = food.x === newFood.x || food.y === newFood.y;
+                
+                return distance < 3 || sameRowOrColumn;
+            });
+            
+            isValidPosition = notOnSnake && notOnOtherFood && distanceCheck;
+        } while (!isValidPosition);
         
-        food = newFood;
+        // 添加到activeFoods数组
+        activeFoods.push(newFood);
+        
+        return newFood;
     }
     
     // 游戏主循环
@@ -234,12 +367,22 @@ window.addEventListener('load', function() {
         snake.unshift(head);
         
         // 检查是否吃到食物
-        if (head.x === food.x && head.y === food.y) {
-            // 增加分数
-            score += 100;
+        let ateFood = false;
+        let foodIndex = -1;
+        
+        // 检查是否吃到任何食物
+        foodIndex = activeFoods.findIndex(f => f.x === head.x && f.y === head.y);
+        ateFood = foodIndex !== -1;
+        
+        if (ateFood) {
+            // 增加分数，包括额外分数
+            score += 20 + extraScorePerFood;
             scoreElement.textContent = score;
             
-            // 生成新食物
+            // 从数组中移除被吃掉的食物
+            activeFoods.splice(foodIndex, 1);
+            
+            // 立即生成一个新的食物，确保食物总数保持不变
             generateFood();
             
             // 检查是否升级（每100分升级一次）
@@ -278,14 +421,15 @@ window.addEventListener('load', function() {
                     y: segment.y + Math.floor(gridHeightDiff / 2)
                 }));
                 
-                // 重新生成食物
-                generateFood();
+                // 重新生成所有食物
+                generateFoods();
                 
                 // 每次升级时，蛇的速度增加1
                 snakeSpeed += 1;
                 gameSpeed = calculateGameSpeed();
-                clearInterval(gameInterval);
-                gameInterval = setInterval(gameLoop, gameSpeed);
+                
+                // 显示升级卡片弹窗
+                showUpgradeModal();
                 
                 // 只有当地图还未达到最大尺寸时才执行滚动操作
                 if (GRID_WIDTH < 40 && GRID_HEIGHT < 40) {
@@ -360,17 +504,19 @@ window.addEventListener('load', function() {
             }
         });
         
-        // 绘制食物
+        // 绘制所有食物（统一使用深红色）
         ctx.fillStyle = '#D32F2F'; // 深红色
-        ctx.beginPath();
-        ctx.arc(
-            food.x * GRID_SIZE + GRID_SIZE / 2,
-            food.y * GRID_SIZE + GRID_SIZE / 2,
-            GRID_SIZE / 2,
-            0,
-            Math.PI * 2
-        );
-        ctx.fill();
+        activeFoods.forEach(food => {
+            ctx.beginPath();
+            ctx.arc(
+                food.x * GRID_SIZE + GRID_SIZE / 2,
+                food.y * GRID_SIZE + GRID_SIZE / 2,
+                GRID_SIZE / 2,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+        });
         
         // 如果游戏结束，显示游戏结束信息
         if (isGameOver) {
@@ -403,19 +549,48 @@ window.addEventListener('load', function() {
         
         // 如果游戏未开始，显示开始提示
         if (!isGameStarted && !isGameOver) {
+            // 绘制全屏半透明遮罩，与暂停和游戏结束状态保持一致
             ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
             ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
             
             ctx.fillStyle = 'white';
-            ctx.font = '24px Arial';
+            ctx.font = 'bold 48px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('按空格开始游戏', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+            ctx.fillText('贪吃蛇', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 30);
+            ctx.font = '24px Arial';
+            ctx.fillText('按空格开始游戏', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 10);
         }
     }
     
     // 游戏结束处理
     function gameOver() {
+        // 检查是否有额外生命
+        if (extraLives > 0 && !isGameOver) {
+            // 使用一个额外生命
+            extraLives--;
+            
+            // 重置蛇的位置，但保持分数和等级
+            const centerX = Math.floor(GRID_WIDTH / 2);
+            const centerY = Math.floor(GRID_HEIGHT / 2);
+            snake = [
+                { x: centerX, y: centerY },
+                { x: centerX - 1, y: centerY },
+                { x: centerX - 2, y: centerY }
+            ];
+            
+            // 重置方向
+            direction = 'right';
+            nextDirection = 'right';
+            
+            // 重新生成食物
+            generateFoods();
+            
+            // 继续游戏
+            drawGame();
+            return;
+        }
+        
         isGameOver = true;
         clearInterval(gameInterval);
         
@@ -691,6 +866,23 @@ window.addEventListener('load', function() {
     document.addEventListener('keydown', handleKeyDown);
     canvas.addEventListener('touchstart', handleTouchStart);
     canvas.addEventListener('touchend', handleTouchEnd);
+    
+    // 升级卡片点击事件监听
+    upgradeCards.forEach(card => {
+        card.addEventListener('click', function() {
+            const upgradeId = this.dataset.upgrade;
+            handleUpgradeSelection(upgradeId);
+        });
+    });
+    
+    // 点击升级弹窗外部区域关闭弹窗（可选）
+    upgradeModal.addEventListener('click', function(event) {
+        if (event.target === upgradeModal) {
+            // 不允许点击外部关闭，强制玩家选择一个升级
+            // upgradeModal.style.display = 'none';
+            // handleUpgradeSelection(currentUpgrades[0].id); // 选择第一个升级
+        }
+    });
     
     // 排行榜按钮事件监听
     rankingBtn.addEventListener('click', function() {
