@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人待办事项</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>待办事项</h1>
+            <nav>
+                <a href="index.html" class="active">待办</a>
+                <a href="completed.html">已完成</a>
+            </nav>
+        </header>
+        
+        <div class="content-wrapper">
+            <aside class="left-panel">
+                <form id="addTodoForm">
+                    <input type="text" id="todoInput" placeholder="添加新的待办事项..." required>
+                    <button type="submit">添加</button>
+                </form>
+            </aside>
+            
+            <main class="right-panel">
+                <div class="todo-list" id="todoList">
+                    <!-- 待办事项将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

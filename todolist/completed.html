@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>已完成事项</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>已完成事项</h1>
+            <nav>
+                <a href="index.html">待办</a>
+                <a href="completed.html" class="active">已完成</a>
+            </nav>
+        </header>
+        
+        <div class="content-wrapper">
+            <aside class="left-panel">
+                <div class="completed-actions">
+                    <button id="clearCompleted" class="btn">清空已完成</button>
+                </div>
+                
+                <div class="calendar-section">
+                    <h3>按日期筛选</h3>
+                    <div class="calendar-header">
+                        <button id="prevMonth" class="calendar-nav-btn">←</button>
+                        <h4 id="currentMonth"></h4>
+                        <button id="nextMonth" class="calendar-nav-btn">→</button>
+                    </div>
+                    <div class="calendar-weekdays" id="calendarWeekdays">
+                        <!-- 星期标题将通过JavaScript动态生成 -->
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid">
+                        <!-- 日期格子将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </aside>
+            
+            <main class="right-panel">
+                <div class="todo-list" id="completedList">
+                    <!-- 已完成事项将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <script src="completed.js"></script>
+</body>
+</html>

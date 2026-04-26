@@ -106,6 +106,10 @@ main {
     background-image: url('https://picsum.photos/seed/project2/600/400');
 }
 
+#project3 .project-image {
+    background-image: url('https://picsum.photos/seed/project3/600/400');
+}
+
 .project-image::before {
     content: '';
     position: absolute;

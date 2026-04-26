@@ -98,7 +98,12 @@ function spawnEnemy() {
     ];
     
     const randomType = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
-    const x = Math.random() * (canvas.width - randomType.width);
+    
+    // 确保敌机不会在玩家飞机附近生成
+    let x;
+    do {
+        x = Math.random() * (canvas.width - randomType.width);
+    } while (Math.abs(x + randomType.width/2 - (player.x + player.width/2)) < 100);
     
     enemies.push({
         x: x,
@@ -168,6 +173,9 @@ function drawBackground() {
 // 更新游戏状态
 function update() {
     if (!gameRunning || gamePaused) return;
+    
+    // 处理玩家移动
+    handlePlayerMovement();
     
     // 清空画布
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -398,16 +406,6 @@ canvas.addEventListener('touchend', () => {
 startBtn.addEventListener('click', () => {
     resetGame();
     update();
-    // 设置游戏循环，包含玩家移动
-    function gameLoop() {
-        if (gameRunning && !gamePaused) {
-            handlePlayerMovement();
-        }
-        if (gameRunning) {
-            requestAnimationFrame(gameLoop);
-        }
-    }
-    gameLoop();
 });
 
 pauseBtn.addEventListener('click', togglePause);
